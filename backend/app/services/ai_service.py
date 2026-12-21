@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -84,8 +85,13 @@ def _classify_gemini_error(exc: Exception) -> AIServiceError:
     raw_msg = str(exc).lower()
     if any(k in raw_msg for k in ("api_key_invalid", "invalid api key", "api key not valid", "401", "unauthenticated", "permission_denied", "403")):
         return AIServiceError(
-            "Your Gemini API key appears invalid or lacks permission. Please verify GEMINI_API_KEY in backend/.env, or leave it blank to use Demo Mode.",
+            "Your Gemini API key appears invalid or lacks permission. Please verify GEMINI_API_KEY in your server environment settings (Render or backend/.env), or leave it blank to use Demo Mode.",
             status_code=401,
+        )
+    if any(k in raw_msg for k in ("503", "unavailable", "high demand", "overloaded", "500", "internal")):
+        return AIServiceError(
+            "Google Gemini is temporarily experiencing high demand. Please wait a few seconds and click Retry.",
+            status_code=503,
         )
     if any(k in raw_msg for k in ("resource_exhausted", "rate limit", "quota", "429")):
         return AIServiceError(
@@ -131,11 +137,35 @@ def _call_gemini(prompt: str, system_instruction: str | None = None, json_mode: 
         if json_mode:
             config_kwargs["response_mime_type"] = "application/json"
 
-        response = client.models.generate_content(
-            model=current.gemini_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(**config_kwargs),
-        )
+        last_exc: Exception | None = None
+        response = None
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=current.gemini_model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
+                break
+            except Exception as exc:
+                msg = str(exc).lower()
+                is_transient = any(
+                    k in msg for k in ("503", "unavailable", "high demand", "overloaded", "500")
+                )
+                last_exc = exc
+                if is_transient and attempt < 2:
+                    logger.warning(
+                        "Transient Gemini error (%s), retrying attempt %d/3...",
+                        type(exc).__name__,
+                        attempt + 2,
+                    )
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise
+
+        if response is None and last_exc is not None:
+            raise last_exc
+
         text = getattr(response, "text", None)
         if not text or not str(text).strip():
             raise AIServiceError(
