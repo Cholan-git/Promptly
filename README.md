@@ -6,6 +6,15 @@ Promptly is an AI-powered requirements engineering and prompt generation workspa
 
 ---
 
+## Live Production URLs
+
+- **Frontend (Vercel):** https://promptly-azure-three.vercel.app
+- **Backend API (Render):** https://promptly-api-5de5.onrender.com
+- **Health Check:** https://promptly-api-5de5.onrender.com/api/health
+- **Database (Supabase PostgreSQL):** Project `promptly` (`ap-south-1`, Mumbai)
+
+---
+
 ## Architecture
 
 ```text

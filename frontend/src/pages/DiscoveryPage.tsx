@@ -35,6 +35,7 @@ export function DiscoveryPage() {
   const [progress, setProgress] = useState<DiscoveryProgress | null>(null);
   const [mode, setMode] = useState<AIMode>("demo");
   const [loading, setLoading] = useState(true);
+  const [initError, setInitError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -44,30 +45,31 @@ export function DiscoveryPage() {
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  const initializeDiscovery = async () => {
+    setLoading(true);
+    setInitError(null);
+    try {
+      const proj = await api.getProject(id);
+      setProject(proj);
+      const state = await api.startDiscovery(id);
+      setMessages(state.messages);
+      setProgress(state.progress);
+      setMode(state.mode);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setInitError(message);
+      error("Could not open discovery session", message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!id || Number.isNaN(id)) {
       navigate("/dashboard");
       return;
     }
-    const init = async () => {
-      setLoading(true);
-      try {
-        const proj = await api.getProject(id);
-        setProject(proj);
-        const state = await api.startDiscovery(id);
-        setMessages(state.messages);
-        setProgress(state.progress);
-        setMode(state.mode);
-      } catch (err) {
-        error(
-          "Could not open discovery session",
-          err instanceof Error ? err.message : "Unknown error"
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-    void init();
+    void initializeDiscovery();
   }, [id]);
 
   useEffect(() => {
@@ -145,7 +147,17 @@ export function DiscoveryPage() {
 
   return (
     <ProjectLayout project={project}>
-      {mode === "demo" && (
+      {initError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200/90 bg-red-50/90 px-4 py-3 text-sm text-red-900 dark:border-red-800/70 dark:bg-red-950/40 dark:text-red-200">
+          <span>
+            <span className="font-semibold">AI Discovery error:</span> {initError}
+          </span>
+          <Button variant="secondary" size="sm" onClick={() => void initializeDiscovery()}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {!initError && mode === "demo" && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-200/90 bg-amber-50/90 px-4 py-3 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
           <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <div>
