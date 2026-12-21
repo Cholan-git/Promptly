@@ -17,7 +17,10 @@ frontend/dist/
 frontend/.env
 frontend/.env.local
 frontend/*.local
+frontend/*.tsbuildinfo
 *.log
+*.bak
+db-backup/
 
 # IDE / OS
 .vscode/

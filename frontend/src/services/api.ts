@@ -12,7 +12,15 @@ import type {
   SpecificationRecord,
 } from "@/types";
 
-const API_BASE = "/api";
+function resolveApiBase(): string {
+  const configured = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+  if (!configured) {
+    return "/api";
+  }
+  return configured.endsWith("/api") ? configured : `${configured}/api`;
+}
+
+const API_BASE = resolveApiBase();
 
 export class ApiError extends Error {
   status: number;
@@ -24,14 +32,22 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      ...options?.headers,
-    },
-    ...options,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        ...options?.headers,
+      },
+      ...options,
+    });
+  } catch {
+    throw new ApiError(
+      "Unable to reach the Promptly API server. If it is waking up from idle sleep on a free tier, wait a few seconds and try again.",
+      503
+    );
+  }
 
   if (response.status === 204) {
     return undefined as T;

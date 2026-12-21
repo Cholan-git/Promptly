@@ -6,165 +6,154 @@ Promptly is an AI-powered requirements engineering and prompt generation workspa
 
 ---
 
-## Features
-
-- **Landing Page** — Modern blue SaaS marketing site introducing Promptly's workflow.
-- **Dashboard & Project Management** — Track total, recently updated, and completed projects with full create, search, filter, edit, and delete support backed by SQLite.
-- **Plain-English Project Creation** — Beginner-friendly intake form with built-in example ideas.
-- **AI Discovery Engine** — Guided interview that asks one focused question at a time across 10 requirements areas, remembers context, tracks progress, lets you edit previous answers, and supports finishing discovery early.
-- **16-Section Specification Review** — Structured, editable specification that clearly separates **Confirmed** requirements from **AI Assumptions**, with inline editing, source toggling, Markdown preview, and an explicit approval gate.
-- **Dual Document Workspace**:
-  - **Tab 1: Business Analysis Documentation** (executive summary, business/functional/non-functional requirements, stakeholder analysis, user stories, Given/When/Then acceptance criteria, use cases, scope, assumptions & constraints)
-  - **Tab 2: AI Development Prompt** (role, overview, requirements, workflows, UI/UX, stack override, frontend/backend architecture, database schema, API specs, security, error handling, testing, deliverables)
-  - Both tabs support Markdown preview, live editing persisted in SQLite, one-click Copy, `.md` download, `.txt` download, and regeneration from the approved specification.
-- **Transparent DEMO MODE** — Works completely end-to-end without an API key, clearly labeling every sample output as `DEMO MODE`.
-- **Light / Dark Mode** — Full theme toggle saved in `localStorage`.
-
----
-
-## Project Structure
+## Architecture
 
 ```text
-Promptly/
-├── backend/
-│   ├── app/
-│   │   ├── main.py              # FastAPI app, CORS, size limits, error handlers
-│   │   ├── config.py            # Environment config (.env)
-│   │   ├── constants.py         # Discovery areas & 16 spec sections
-│   │   ├── database.py          # SQLAlchemy SQLite engine & session
-│   │   ├── models/
-│   │   │   └── project.py       # Project, Message, Specification, Document models
-│   │   ├── schemas/
-│   │   │   └── project.py       # Pydantic validation & response schemas
-│   │   ├── routes/
-│   │   │   ├── health.py        # /api/health, /api/status
-│   │   │   ├── projects.py      # Project CRUD endpoints
-│   │   │   ├── discovery.py     # Discovery interview & message edit endpoints
-│   │   │   ├── specifications.py# Spec generate, edit & approve endpoints
-│   │   │   └── documents.py     # BA doc & dev prompt generate/edit endpoints
-│   │   └── services/
-│   │       ├── ai_service.py    # Google Gemini (google-genai) + safe error handling
-│   │       ├── demo_service.py  # Clearly labelled deterministic DEMO MODE
-│   │       └── prompts.py       # Engineered prompts for all 4 AI stages
-│   ├── tests/
-│   │   └── test_api.py          # End-to-end pytest API suite
-│   ├── requirements.txt
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── components/          # UI primitives, Logo, MarkdownView, Badges, Dialogs
-│   │   ├── hooks/               # Theme, Toast, AIStatus providers
-│   │   ├── layouts/             # Sidebar AppLayout & ProjectLayout stepper
-│   │   ├── lib/                 # Utility helpers
-│   │   ├── pages/               # Landing, Dashboard, Projects, Create, Discovery, Spec, Docs, Settings
-│   │   ├── services/            # Typed API client
-│   │   ├── types/               # TypeScript models
-│   │   ├── utils/               # Export (copy, .md, .txt) & spec parsing
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   └── index.css
-│   ├── index.html
-│   ├── package.json
-│   ├── tailwind.config.js
-│   ├── tsconfig.json
-│   └── vite.config.ts
-├── .gitignore
-└── README.md
+React + TypeScript + Vite (Vercel)
+        │  HTTPS REST JSON (VITE_API_URL)
+        ▼
+FastAPI + SQLAlchemy + Alembic (Render)
+        ├── Google Gemini API (backend-only GEMINI_API_KEY)
+        ▼
+PostgreSQL (Supabase)  /  SQLite (local development default)
 ```
 
 ---
 
-## Prerequisites
+## Features
 
-- **Python 3.10+** (verified on Python 3.12)
-- **Node.js 20+ LTS** (for the React + Vite frontend)
-- *(Optional)* A **Google Gemini API key** from Google AI Studio
-
----
-
-## Environment Variable Setup & Gemini AI Configuration
-
-1. Copy the example environment file:
-   ```powershell
-   Copy-Item backend\.env.example backend\.env
-   ```
-2. Open `backend/.env` and set your key to enable live Gemini AI:
-   ```env
-   GEMINI_API_KEY=your_gemini_api_key_here
-   GEMINI_MODEL=gemini-3.5-flash-lite
-   DATABASE_URL=sqlite:///./promptly.db
-   CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-   MAX_REQUEST_SIZE=2097152
-   ```
-3. Leave `GEMINI_API_KEY` blank to run in clearly labelled **DEMO MODE** (no key required).
-
-> **Security:** `GEMINI_API_KEY` is read exclusively by the Python FastAPI backend and is never sent to or bundled into the frontend.
+- **Landing Page** — Modern blue SaaS marketing page introducing Promptly's workflow.
+- **Dashboard & Project Management** — Track total, recently updated, and completed projects with create, search, filter, edit, and delete support.
+- **Plain-English Project Creation** — Beginner-friendly intake form with built-in example ideas.
+- **AI Discovery Engine** — Guided interview asking one focused question at a time across 10 requirements areas, remembering context, tracking progress, supporting inline answer edits, and finishing discovery early.
+- **16-Section Specification Review** — Structured, editable specification clearly separating **Confirmed** requirements from **AI Assumptions**, with inline editing, source toggling, Markdown preview, and an explicit approval gate.
+- **Dual Document Workspace**:
+  - **Tab 1: Business Analysis Documentation** (executive summary, business/functional/non-functional requirements, stakeholder analysis, user stories, Given/When/Then acceptance criteria, use cases, scope, assumptions & constraints)
+  - **Tab 2: AI Development Prompt** (role, overview, requirements, workflows, UI/UX, stack override, frontend/backend architecture, database schema, API specs, security, error handling, testing, deliverables)
+  - Markdown preview, live editing, one-click Copy, `.md` download, `.txt` download, and regeneration from the approved specification.
+- **Transparent DEMO MODE** — Works end-to-end without an API key, clearly labeling every sample output as `DEMO MODE`.
+- **Light / Dark Mode** — Saved locally in `localStorage`.
 
 ---
 
-## Installation
+## Local Development Setup
 
-### Backend
+### Prerequisites
+- **Python 3.10+** (pinned to `3.12.10` for Render)
+- **Node.js 20+ LTS**
+- *(Optional)* A **Google Gemini API key**
 
+### 1. Backend
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+Edit `backend/.env` to add `GEMINI_API_KEY` (leave blank for DEMO MODE). Default `DATABASE_URL` uses local SQLite (`sqlite:///./promptly.db`).
+
+Run backend:
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Frontend
-
+### 2. Frontend
 ```powershell
 cd frontend
 npm install
-```
-
----
-
-## Running the Application
-
-### 1. Start the Backend (Terminal 1)
-
-```powershell
-cd backend
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
-```
-
-- API URL: `http://127.0.0.1:8000`
-- Interactive API docs: `http://127.0.0.1:8000/docs`
-
-### 2. Start the Frontend (Terminal 2)
-
-```powershell
-cd frontend
 npm run dev
 ```
-
-- Local Application URL: `http://localhost:5173`
-
-*(The Vite dev server proxies `/api` requests to `http://127.0.0.1:8000`.)*
+- Local UI: `http://localhost:5173`
+- Local API: `http://127.0.0.1:8000` (health check: `/api/health`)
 
 ---
 
-## Running Tests
+## Environment Variables
 
-### Backend Tests (`pytest`)
+### Backend (`backend/.env` locally, Render Dashboard in production)
 
+| Variable | Example / Default | Purpose |
+| --- | --- | --- |
+| `ENVIRONMENT` | `production` (local: `development`) | Controls debug mode and health reporting |
+| `DEBUG` | `false` | Always forced `false` when `ENVIRONMENT=production` |
+| `GEMINI_API_KEY` | *(secret)* | Google Gemini API key (backend-only; blank = DEMO MODE) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Active Gemini model |
+| `DATABASE_URL` | `postgresql://...?sslmode=require` | Supabase PostgreSQL URL (or SQLite locally) |
+| `CORS_ORIGINS` | `https://your-app.vercel.app,https://yourdomain.com` | Comma-separated allowed frontend origins |
+| `MAX_REQUEST_SIZE` | `2097152` | Max request payload size in bytes (2 MB) |
+
+### Frontend (`frontend/.env.example` locally, Vercel Dashboard in production)
+
+| Variable | Example | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | `https://promptly-api.onrender.com` | Public base URL of the deployed FastAPI backend (blank locally to use Vite proxy) |
+
+---
+
+## Database Migrations & SQLite → Supabase Transfer
+
+### Schema Migrations (Alembic)
 ```powershell
-backend\.venv\Scripts\python.exe -m pytest backend\tests -v
+cd backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
+Render's `startCommand` in `render.yaml` runs `alembic upgrade head` automatically before starting Uvicorn.
+
+### Migrating Existing Local SQLite Data to Supabase PostgreSQL
+The migration script is idempotent, resets PostgreSQL sequences automatically, and never modifies or deletes your local SQLite file:
+```powershell
+cd backend
+$env:TARGET_DATABASE_URL="postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require"
+.\.venv\Scripts\python.exe scripts\migrate_sqlite_to_postgres.py
 ```
 
-### Frontend Type Check & Production Build
+---
+
+## Production Deployment Guide (Free Tier)
+
+### 1. Supabase (PostgreSQL Database)
+1. Create a free project on [Supabase](https://supabase.com).
+2. Go to **Connect → Connection String → Session Pooler** (IPv4 compatible for Render free tier).
+3. Copy the URI and append `?sslmode=require` if not present.
+
+### 2. Render (FastAPI Backend)
+1. Push your repo to GitHub.
+2. On [Render](https://render.com), choose **New → Blueprint** and select this repository (uses [`render.yaml`](render.yaml)).
+3. Supply the three `sync: false` environment variables:
+   - `GEMINI_API_KEY`
+   - `DATABASE_URL` (from Supabase)
+   - `CORS_ORIGINS` (your Vercel URL, e.g. `https://promptly-xxx.vercel.app`)
+4. Verify `https://<your-render-service>.onrender.com/api/health` returns `{"status": "ok", "database": "connected", ...}`.
+
+### 3. Vercel (React Frontend)
+1. On [Vercel](https://vercel.com), import the GitHub repository.
+2. Set **Root Directory** to `frontend` (uses [`frontend/vercel.json`](frontend/vercel.json) for SPA routing & security headers).
+3. Add environment variable `VITE_API_URL` = `https://<your-render-service>.onrender.com`.
+4. Deploy and copy the resulting Vercel HTTPS URL back into Render's `CORS_ORIGINS`.
+
+### 4. Custom Domain (Optional)
+- **Apex (`yourdomain.com`):** Add in Vercel → Domains and apply the exact A/CNAME DNS records shown by Vercel.
+- **`www.yourdomain.com`:** Add in Vercel and configure redirect to the apex domain.
+- **`api.yourdomain.com`:** Add in Render → Custom Domains and apply the exact CNAME record shown by Render.
+- After DNS propagates, update `CORS_ORIGINS` on Render and `VITE_API_URL` on Vercel (redeploy Vercel so the Vite bundle picks up the updated `VITE_API_URL`).
+
+---
+
+## Running Tests & Production Build
 
 ```powershell
+# Backend tests
+backend\.venv\Scripts\python.exe -m pytest backend\tests -v
+
+# Frontend TypeScript check & production build
 cd frontend
 npm run build
 ```
 
 ---
 
-## Known Limitations (MVP Scope)
+## Known Free-Tier Limitations
 
-- Single-workspace MVP: authentication, billing, and multi-user collaboration are intentionally excluded.
-- When `GEMINI_API_KEY` is not set, outputs use deterministic DEMO MODE templates (clearly labelled in the UI and documents).
-- Live Gemini AI responses depend on your API quota, network access, and configured model availability.
+- **Render Free Web Service:** Spins down after ~15 minutes of inactivity; the first request after sleep takes ~30–60 seconds to wake up.
+- **Supabase Free Tier:** Pauses inactive projects after 7 days; limited to 500 MB database storage.
+- **Single-workspace MVP:** No user authentication or billing; consider adding access control before promoting a public URL widely to protect your `GEMINI_API_KEY` quota.

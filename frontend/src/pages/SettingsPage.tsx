@@ -122,8 +122,9 @@ export function SettingsPage() {
           <p className="font-semibold text-slate-900 dark:text-slate-100">Security &amp; Privacy</p>
           <p className="mt-1 leading-relaxed">
             Promptly stores all projects, discovery conversations, specifications, and documents
-            locally in SQLite. API keys are read exclusively by the Python backend and are never
-            returned to or bundled into the frontend.
+            persistently in your configured database (SQLite locally, PostgreSQL in production).
+            API keys are read exclusively by the Python backend and are never returned to or bundled
+            into the frontend.
           </p>
         </div>
       </Card>

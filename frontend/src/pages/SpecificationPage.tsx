@@ -177,7 +177,7 @@ export function SpecificationPage() {
       setRecord(updated);
       setParsed(parseSpecification(updated.content));
       setDirty(false);
-      success("Specification saved", "All edits have been persisted to SQLite.");
+      success("Specification saved", "All edits have been saved to the database.");
       return true;
     } catch (err) {
       error("Could not save specification", err instanceof Error ? err.message : "Unknown error");

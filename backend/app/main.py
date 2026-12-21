@@ -21,9 +21,16 @@ logger = logging.getLogger("promptly")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    cfg = get_settings()
     init_db()
-    logger.info("Promptly database initialized.")
+    logger.info(
+        "Promptly API started (env=%s, db=%s, ai_configured=%s).",
+        cfg.environment,
+        cfg.db_dialect,
+        cfg.ai_configured,
+    )
     yield
+    logger.info("Promptly API shutting down cleanly.")
 
 
 def create_app() -> FastAPI:
@@ -32,6 +39,7 @@ def create_app() -> FastAPI:
         title=cfg.app_name,
         version=cfg.app_version,
         description="Backend API for Promptly — AI requirements engineering and prompt generation.",
+        debug=cfg.debug,
         lifespan=lifespan,
     )
 
@@ -44,7 +52,7 @@ def create_app() -> FastAPI:
     )
 
     @app.middleware("http")
-    async def limit_request_size(request: Request, call_next):
+    async def security_headers_and_size_limit(request: Request, call_next):
         content_length = request.headers.get("content-length")
         if content_length:
             try:
@@ -58,7 +66,11 @@ def create_app() -> FastAPI:
                     status_code=status.HTTP_400_BAD_REQUEST,
                     content={"detail": "Invalid Content-Length header."},
                 )
-        return await call_next(request)
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        return response
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(_request: Request, exc: StarletteHTTPException):
@@ -92,7 +104,7 @@ def create_app() -> FastAPI:
 
     @app.get("/")
     def root():
-        return {"service": cfg.app_name, "version": cfg.app_version, "docs": "/docs"}
+        return {"service": cfg.app_name, "version": cfg.app_version, "health": "/api/health"}
 
     return app
 

@@ -144,7 +144,7 @@ export function DocumentsPage() {
       const updated = await api.updateDocument(id, docType, drafts[docType]);
       setDocuments((prev) => ({ ...prev, [docType]: updated }));
       setDrafts((prev) => ({ ...prev, [docType]: updated.content }));
-      success("Document saved", "Your edits are saved in SQLite.");
+      success("Document saved", "Your edits have been saved to the database.");
     } catch (err) {
       error("Could not save document", err instanceof Error ? err.message : "Unknown error");
     } finally {

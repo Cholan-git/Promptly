@@ -70,6 +70,7 @@ def test_health_and_demo_status(client: TestClient):
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
     assert health.json()["mode"] == "demo"
+    assert health.json()["database"] == "connected"
 
     status = client.get("/api/status")
     assert status.status_code == 200
@@ -77,6 +78,18 @@ def test_health_and_demo_status(client: TestClient):
     assert body["mode"] == "demo"
     assert body["ai_configured"] is False
     assert "GEMINI_API_KEY" in body["message"]
+
+
+def test_database_url_normalization():
+    from app.config import _normalize_database_url
+
+    assert _normalize_database_url("postgres://u:p@h:5432/db").startswith(
+        "postgresql+psycopg://u:p@h:5432/db"
+    )
+    assert _normalize_database_url("postgresql://u:p@h:5432/db?sslmode=require").startswith(
+        "postgresql+psycopg://u:p@h:5432/db?sslmode=require"
+    )
+    assert _normalize_database_url("sqlite:///./local.db") == "sqlite:///./local.db"
 
 
 def test_project_crud_and_validation(client: TestClient):

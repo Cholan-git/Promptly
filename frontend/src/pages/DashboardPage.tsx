@@ -322,7 +322,7 @@ export function DashboardPage() {
             {totalCount}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Stored persistently in SQLite
+            Saved persistently in the database
           </p>
         </Card>
 
