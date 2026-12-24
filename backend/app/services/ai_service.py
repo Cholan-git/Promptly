@@ -137,31 +137,48 @@ def _call_gemini(prompt: str, system_instruction: str | None = None, json_mode: 
         if json_mode:
             config_kwargs["response_mime_type"] = "application/json"
 
+        fallback_models = [current.gemini_model]
+        for candidate in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
+            if candidate not in fallback_models:
+                fallback_models.append(candidate)
+
         last_exc: Exception | None = None
         response = None
-        for attempt in range(3):
-            try:
-                response = client.models.generate_content(
-                    model=current.gemini_model,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(**config_kwargs),
-                )
-                break
-            except Exception as exc:
-                msg = str(exc).lower()
-                is_transient = any(
-                    k in msg for k in ("503", "unavailable", "high demand", "overloaded", "500")
-                )
-                last_exc = exc
-                if is_transient and attempt < 2:
-                    logger.warning(
-                        "Transient Gemini error (%s), retrying attempt %d/3...",
-                        type(exc).__name__,
-                        attempt + 2,
+        for model_name in fallback_models:
+            for attempt in range(2):
+                try:
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=types.GenerateContentConfig(**config_kwargs),
                     )
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
-                raise
+                    if model_name != current.gemini_model:
+                        logger.info("Succeeded using fallback Gemini model: %s", model_name)
+                    break
+                except Exception as exc:
+                    msg = str(exc).lower()
+                    is_transient = any(
+                        k in msg for k in ("503", "unavailable", "high demand", "overloaded", "500")
+                    )
+                    last_exc = exc
+                    if is_transient and attempt == 0:
+                        logger.warning(
+                            "Transient Gemini error on %s (%s), retrying...",
+                            model_name,
+                            type(exc).__name__,
+                        )
+                        time.sleep(1.0)
+                        continue
+                    if is_transient and model_name != fallback_models[-1]:
+                        logger.warning(
+                            "Model %s unavailable (%s); trying fallback model...",
+                            model_name,
+                            type(exc).__name__,
+                        )
+                        break
+                    raise
+            if response is not None:
+                break
 
         if response is None and last_exc is not None:
             raise last_exc
